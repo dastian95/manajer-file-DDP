@@ -11,12 +11,14 @@ Silakan isi masing-masing bagian sesuai pembagian peran di Bab III Proposal.
 # BAGIAN 1: FATIH ABDULLAH AZZAM (Analis dan Perancang)
 # ==============================================================================
 
-STATUS_VALID = []  # TODO: isi daftar status yang diizinkan (mis. Draft, Proses, Selesai)
+STATUS_VALID = ["Draft", "Proses", "Selesai", "Arsip"]
 
 
 def cek_status_valid(status):
-    """TODO: periksa apakah status termasuk dalam STATUS_VALID (return True/False)."""
-    pass
+    """Return True kalau status ada di STATUS_VALID, selain itu False."""
+    if not isinstance(status, str):
+        return False
+    return status.strip() in STATUS_VALID
 
 
 # ==============================================================================
