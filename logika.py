@@ -63,7 +63,7 @@ class ManajerSusunanData:
 
     def __init__(self):
         # TODO: siapkan list/dictionary penyimpanan data dan struktur folder
-        elf.daftar_item = []
+        self.daftar_item = []
         self.struktur_folder = {
             "Root": ["Kuliah", "Organisasi", "Pribadi"],
             "Kuliah": ["DDP"],
