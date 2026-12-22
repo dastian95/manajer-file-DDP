@@ -179,16 +179,11 @@ def render_penjelajah(manajer):
 
 
 def render_form_tambah(manajer):
-    st.header("Tambah File")
-    folder = st.session_state.get("folder", "Root")
+    st.subheader("Tambah & Kelompokkan Item")
 
     with st.form("form_tambah", clear_on_submit=True):
         nama = st.text_input("Nama Item / File")
-        kategori = st.text_input(
-            "Kategori / Folder",
-            value="" if folder == "Root" else folder,
-            placeholder="Contoh: DDP (nama baru akan menjadi folder baru)",
-        )
+        kategori = st.text_input("Kategori / Folder", placeholder="Contoh: DDP / Notulen")
         status = st.selectbox("Status", STATUS_VALID)
         ukuran = st.number_input("Ukuran (KB)", min_value=0, step=1)
         keterangan = st.text_input("Keterangan (opsional)")
@@ -201,22 +196,56 @@ def render_form_tambah(manajer):
             st.error("Status tidak valid.")
         else:
             berhasil, pesan = manajer.tambah_item(nama, kategori, status, int(ukuran), keterangan)
-            if berhasil:
-                muat_ulang([(berhasil, pesan)])
-            st.error(pesan)
+            st.success(pesan) if berhasil else st.error(pesan)
 
 
-def render_statistik(manajer):
-    st.header("Rekap per Folder")
-    rekap = manajer.rekap_per_kategori()
-    if not rekap:
-        st.info("Belum ada data rekap.")
+def tampilkan_tabel_data(daftar_item):
+    if not daftar_item:
+        st.info("Belum ada data untuk ditampilkan.")
         return
 
-    total_ukuran = sum(item.ukuran_kb for item in manajer.daftar_item)
-    st.write(f"Total: **{len(manajer.daftar_item)}** file, **{total_ukuran}** KB")
-    tabel = [{"Folder": nama, "Jumlah file": jumlah} for nama, jumlah in rekap.items()]
-    st.dataframe(pd.DataFrame(tabel), hide_index=True)
+    df = pd.DataFrame([item.ke_dict() for item in daftar_item])
+    st.write(f"Jumlah item: {len(df)}")
+    st.table(df.set_index("ID"))
+
+
+def muat_ulang(hasil):
+    """Simpan pesan lalu muat ulang, supaya semua tabel menampilkan data terbaru."""
+    st.session_state.pesan = hasil
+    st.rerun()
+
+
+def render_ubah_hapus(manajer):
+    st.subheader("Ubah & Hapus Item")
+
+    if "pesan" in st.session_state:
+        berhasil, pesan = st.session_state.pop("pesan")
+        st.success(pesan) if berhasil else st.error(pesan)
+
+    if not manajer.daftar_item:
+        st.info("Belum ada data untuk diubah.")
+        return
+
+    pilihan = {item.id_item: item for item in manajer.daftar_item}
+    id_item = st.selectbox(
+        "Pilih item", list(pilihan), format_func=lambda i: f"{i} - {pilihan[i].nama}"
+    )
+    item = pilihan[id_item]
+
+    with st.form(f"form_ubah_{id_item}"):
+        nama = st.text_input("Nama Item / File", value=item.nama)
+        kategori = st.text_input("Kategori / Folder", value=item.kategori)
+        status = st.selectbox("Status", STATUS_VALID, index=STATUS_VALID.index(item.status))
+        ukuran = st.number_input("Ukuran (KB)", min_value=0, step=1, value=item.ukuran_kb)
+        keterangan = st.text_input("Keterangan", value=item.keterangan)
+        simpan = st.form_submit_button("Simpan Perubahan")
+
+    if simpan:
+        muat_ulang(manajer.perbarui_item(id_item, nama, kategori, status, int(ukuran), keterangan))
+
+    yakin = st.checkbox("Saya yakin ingin menghapus item ini", key=f"yakin_{id_item}")
+    if st.button("Hapus Item", disabled=not yakin):
+        muat_ulang(manajer.hapus_item(id_item))
 
 
 # ==============================================================================
@@ -225,17 +254,42 @@ def render_statistik(manajer):
 
 
 def main():
-    st.title("🗂️ Manager File")
-    st.write("Jelajahi folder, lalu tambah, cari, ubah, hapus, dan rekap file.")
-
+    st.title("Manager File")
     if "manajer" not in st.session_state:
         st.session_state.manajer = ManajerSusunanData()
         isi_data_contoh(st.session_state.manajer)
     manajer = st.session_state.manajer
 
-    render_penjelajah(manajer)
-    render_form_tambah(manajer)
-    render_statistik(manajer)
+    tab1, tab2, tab3, tab4 = st.tabs(
+        ["1. Tambah", "2. Cari & Filter", "3. Sub-item (Rekursif)", "4. Ubah, Hapus & Rekap"]
+    )
+
+    with tab1:
+        render_form_tambah(manajer)
+        tampilkan_tabel_data(manajer.daftar_item)
+
+    with tab2:
+        kata_kunci = st.text_input("Cari nama / keterangan")
+        kategori = st.text_input("Filter kategori", value="Semua")
+        tampilkan_tabel_data(manajer.cari_dan_filter(kata_kunci, kategori))
+
+    with tab3:
+        folder = st.text_input("Nama folder induk", value="Root")
+        cabang = manajer.telusuri_folder_rekursif(folder)
+        cabang = list(dict.fromkeys(cabang))  # buang nama folder yang muncul dua kali
+        if cabang:
+            st.write("Cabang folder:", " → ".join(cabang))
+            tampilkan_tabel_data([i for i in manajer.daftar_item if i.kategori in cabang])
+
+    with tab4:
+        render_ubah_hapus(manajer)
+        st.subheader("Rekap per Kategori")
+        rekap = manajer.rekap_per_kategori()
+        if rekap:
+            tabel = pd.DataFrame(list(rekap.items()), columns=["Kategori", "Jumlah"])
+            st.table(tabel.set_index("Kategori"))
+        else:
+            st.info("Belum ada data rekap.")
 
 
 if __name__ == "__main__":
