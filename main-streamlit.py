@@ -114,7 +114,10 @@ def render_ubah_hapus(manajer):
 
     if "pesan" in st.session_state:
         berhasil, pesan = st.session_state.pop("pesan")
-        st.success(pesan) if berhasil else st.error(pesan)
+        if berhasil:
+            st.success(pesan)
+        else:
+            st.error(pesan)
 
     if not manajer.daftar_item:
         st.info("Belum ada data untuk diubah.")

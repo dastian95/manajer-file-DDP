@@ -2,6 +2,8 @@
 
 Aplikasi manajemen susunan data/file berbasis **Python**, **Streamlit**, dan **pandas** untuk mata kuliah Dasar-Dasar Pemrograman (TI-02).
 
+**Aplikasi:** https://manajerfile-ddp-k18.streamlit.app
+
 ---
 
 ## 1. Struktur File Proyek
@@ -10,6 +12,7 @@ Aplikasi manajemen susunan data/file berbasis **Python**, **Streamlit**, dan **p
 | --- | --- |
 | `logika.py` | Tempat validasi data, `class` inti, logika pencarian/rekursif/CRUD, dan pengujian. |
 | `main-streamlit.py` | Tempat antarmuka web Streamlit (`render_form_tambah`, `tampilkan_tabel_data`) dan pemanggil sistem utama (`main`). |
+| `app.py` | Titik masuk: menjalankan `main-streamlit.py`. |
 | `requirements.txt` | Daftar pustaka Python (`streamlit`, `pandas`) yang dibutuhkan saat dijalankan atau di-deploy. |
 
 ---
