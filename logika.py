@@ -231,12 +231,13 @@ class ManajerSusunanData:
 
 def cek_input_kosong(teks):
     """TODO: kembalikan True jika input kosong atau hanya spasi."""
-    pass
+    return teks is None or str(teks).strip() == ""
 
 
 def jalankan_uji_kasus():
     """TODO: tulis skenario pengujian (input normal & edge case) di sini."""
-    pass
+    print("Uji input kosong:", cek_input_kosong("   "))
+    print("Uji input normal:", cek_input_kosong("Isra"))
 
 
 if __name__ == "__main__":
